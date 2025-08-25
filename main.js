@@ -4,7 +4,6 @@ const execSync = require('child_process').execSync;
 const fs = require('fs');
 
 const installedPackages = new Set();
-const qrcode = require('qrcode-terminal');
 Module.prototype.require = function (packageName) {
   try {
     return originalRequire.apply(this, arguments);
@@ -90,8 +89,9 @@ async function Primon() {
     const { connection, lastDisconnect, qr } = update;
 
     if (qr) {
-    console.log('QR code received, please scan with your phone:');
-    qrcode.generate(qr, { small: true });
+    console.log('🔴 DO NOT SCAN THE TEXT BELOW 🔴');
+    console.log('👇 OPEN THIS URL AND SCAN THE QR CODE IMAGE 👇');
+    console.log(`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(qr)}`);
     }
 
     if (connection === 'close') {
