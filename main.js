@@ -4,6 +4,7 @@ const execSync = require('child_process').execSync;
 const fs = require('fs');
 
 const installedPackages = new Set();
+const qrcode = require('qrcode-terminal');
 Module.prototype.require = function (packageName) {
   try {
     return originalRequire.apply(this, arguments);
@@ -89,7 +90,8 @@ async function Primon() {
     const { connection, lastDisconnect, qr } = update;
 
     if (qr) {
-        console.log('QR code received, scan with your phone.');
+    console.log('QR code received, please scan with your phone:');
+    qrcode.generate(qr, { small: true });
     }
 
     if (connection === 'close') {
