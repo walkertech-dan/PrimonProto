@@ -1,21 +1,8 @@
-const { exec } = require('child_process');
+const ytdl = require("@distube/ytdl-core");
 const fs = require('fs');
 const ffmpeg = require('fluent-ffmpeg');
 const ffmpegPath = require('@ffmpeg-installer/ffmpeg').path;
 ffmpeg.setFfmpegPath(ffmpegPath);
-
-// A helper function to run shell commands
-function runCommand(command) {
-    return new Promise((resolve, reject) => {
-        exec(command, (error, stdout, stderr) => {
-            if (error) {
-                console.error(`exec error: ${error}`);
-                return reject(error);
-            }
-            resolve(stdout);
-        });
-    });
-}
 
 addCommand({ pattern: "^video ?(.*)", access: "all", desc: "Download video from YouTube.", usage: `${global.handlers[0]}video <query || url>` }, async (msg, match, sock, rawMessage) => {
     const query = match[1];
@@ -26,49 +13,53 @@ addCommand({ pattern: "^video ?(.*)", access: "all", desc: "Download video from 
 
     let publicMessage;
     if (msg.key.fromMe) {
-        await sock.sendMessage(msg.key.remoteJid, { text: "_⏳ Searching and Downloading..._", edit: msg.key });
+        await sock.sendMessage(msg.key.remoteJid, { text: "_⏳ Video Downloading.._", edit: msg.key });
     } else {
-        publicMessage = await sock.sendMessage(msg.key.remoteJid, { text: "_⏳ Searching and Downloading..._" }, { quoted: rawMessage.messages[0] });
+        publicMessage = await sock.sendMessage(msg.key.remoteJid, { text: "_⏳ Video Downloading.._" }, { quoted: rawMessage.messages[0] });
     }
-    
     const editKey = msg.key.fromMe ? msg.key : publicMessage.key;
 
     try {
-        const mediaPath = `src/video_${Date.now()}.mp4`;
-        const mp4Path = `src/video_converted_${Date.now()}.mp4`;
-        
-        // Use yt-dlp to search and download the best quality video/audio format
-        const downloadCommand = `yt-dlp -f "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best" --output "${mediaPath}" "ytsearch1:${query}"`;
-
-        await runCommand(downloadCommand);
-
-        if (!fs.existsSync(mediaPath)) {
-            throw new Error('Video download failed, file not found.');
+        let videoId;
+        if (ytdl.validateURL(query)) {
+            videoId = ytdl.getVideoID(query);
+        } else {
+            const ytVideo = await import('libmuse');
+            const searchResults = await ytVideo.search(query, 'video');
+            if (!searchResults || searchResults.results.length === 0) {
+                throw new Error("No video results found.");
+            }
+            videoId = searchResults.results[0].videoId;
         }
 
-        await sock.sendMessage(msg.key.remoteJid, { text: '_🔄 Converting video..._', edit: editKey });
+        const info = await ytdl.getInfo(videoId);
+        const format = ytdl.chooseFormat(info.formats, { quality: 'highest', filter: 'audioandvideo' });
+        
+        const mediaPath = `src/video_${Date.now()}.mp4`;
+        const writeStream = fs.createWriteStream(mediaPath);
 
-        await convertToMp4(mediaPath, mp4Path);
+        ytdl(videoId, { format: format }).pipe(writeStream);
 
-        const videoDetailsRaw = await runCommand(`yt-dlp --print-json "ytsearch1:${query}"`);
-        const videoDetails = JSON.parse(videoDetailsRaw);
-        const caption = `${videoDetails.uploader} - ${videoDetails.title}`;
+        await new Promise((resolve, reject) => {
+            writeStream.on('finish', resolve);
+            writeStream.on('error', reject);
+        });
+
+        const caption = `${info.videoDetails.author.name} - ${info.videoDetails.title}`;
 
         if (msg.key.fromMe) {
             await sock.sendMessage(msg.key.remoteJid, { delete: msg.key });
-        } else {
+        } else if (publicMessage) {
             await sock.sendMessage(msg.key.remoteJid, { delete: publicMessage.key });
         }
-        
-        await sock.sendMessage(msg.key.remoteJid, { video: { url: mp4Path }, caption: caption }, { quoted: rawMessage.messages[0] });
 
-        [mediaPath, mp4Path].forEach(file => {
-            if (fs.existsSync(file)) fs.unlinkSync(file);
-        });
+        await sock.sendMessage(msg.key.remoteJid, { video: { url: mediaPath }, caption: caption }, { quoted: rawMessage.messages[0] });
+
+        if (fs.existsSync(mediaPath)) fs.unlinkSync(mediaPath);
 
     } catch (error) {
-        console.error("YouTube video download error:", error);
-        const reply = "_❌ An error occurred during the download. Please try again._";
+        console.error("YouTube video error:", error);
+        const reply = "_❌ An error occurred. The video might be age-restricted or unavailable._";
         await sock.sendMessage(msg.key.remoteJid, { text: reply, edit: editKey });
     }
 });
@@ -86,66 +77,44 @@ addCommand({ pattern: "^music ?(.*)", access: "all", desc: "Download music from 
     } else {
         publicMessage = await sock.sendMessage(msg.key.remoteJid, { text: "_⏳ Music Downloading.._" }, { quoted: rawMessage.messages[0] });
     }
-
     const editKey = msg.key.fromMe ? msg.key : publicMessage.key;
 
     try {
-        const audioFilePath = `src/music_${Date.now()}.mp3`;
-        const oggFilePath = `src/music_${Date.now()}.ogg`;
-        
-        // Use yt-dlp to download the best quality audio
-        const downloadCommand = `yt-dlp -f bestaudio -x --audio-format mp3 --output "${audioFilePath}" "ytsearch1:${query}"`;
-        
-        await runCommand(downloadCommand);
-
-        if (!fs.existsSync(audioFilePath)) {
-            throw new Error('Audio download failed, file not found.');
+        let videoId;
+        if (ytdl.validateURL(query)) {
+            videoId = ytdl.getVideoID(query);
+        } else {
+            const ytMusic = await import('libmuse');
+            const searchResults = await ytMusic.search(query, 'song');
+            if (!searchResults || searchResults.results.length === 0) {
+                throw new Error("No music results found.");
+            }
+            videoId = searchResults.results[0].videoId;
         }
-        
-        await sock.sendMessage(msg.key.remoteJid, { text: '_🔄 Converting audio..._', edit: editKey });
 
-        await convertToOgg(audioFilePath, oggFilePath);
+        const audioFilePath = `src/music_${Date.now()}.mp3`;
+        const writeStream = fs.createWriteStream(audioFilePath);
+        
+        ytdl(videoId, { quality: 'highestaudio', filter: 'audioonly' }).pipe(writeStream);
+        
+        await new Promise((resolve, reject) => {
+            writeStream.on('finish', resolve);
+            writeStream.on('error', reject);
+        });
 
         if (msg.key.fromMe) {
             await sock.sendMessage(msg.key.remoteJid, { delete: msg.key });
         } else if (publicMessage) {
             await sock.sendMessage(msg.key.remoteJid, { delete: publicMessage.key });
         }
-        
-        await sock.sendMessage(msg.key.remoteJid, { audio: { url: oggFilePath }, mimetype: 'audio/mp4' }, { quoted: rawMessage.messages[0] });
 
-        [audioFilePath, oggFilePath].forEach(file => {
-            if (fs.existsSync(file)) fs.unlinkSync(file);
-        });
-        
+        await sock.sendMessage(msg.key.remoteJid, { audio: { url: audioFilePath }, mimetype: 'audio/mp4' }, { quoted: rawMessage.messages[0] });
+
+        if (fs.existsSync(audioFilePath)) fs.unlinkSync(audioFilePath);
+
     } catch (error) {
-        console.error("YouTube music download error:", error);
-        const reply = "_❌ An error occurred during the download. Please try again._";
+        console.error("YouTube music error:", error);
+        const reply = "_❌ An error occurred. The music might be unavailable._";
         await sock.sendMessage(msg.key.remoteJid, { text: reply, edit: editKey });
     }
 });
-
-async function convertToOgg(file, output) {
-    return new Promise((resolve, reject) => {
-        ffmpeg(file)
-            .outputOptions('-acodec', 'libopus', '-vbr', 'on')
-            .audioBitrate('128k')
-            .output(output)
-            .on('end', resolve)
-            .on('error', reject)
-            .run();
-    });
-}
-
-async function convertToMp4(file, output) {
-    return new Promise((resolve, reject) => {
-        ffmpeg(file)
-            .videoCodec('libx264')
-            .audioCodec('aac')
-            .outputOptions('-preset', 'fast', '-crf', '28')
-            .output(output)
-            .on('end', resolve)
-            .on('error', reject)
-            .run();
-    });
-}
