@@ -89,7 +89,7 @@ async function Primon() {
   sock.ev.on('connection.update', async (update) => {
     const { connection, lastDisconnect } = update;
     if (connection === 'close') {
-      const shouldReconnect = (lastDisconnect.error.output.statusCode !== 401);
+      const shouldReconnect = (lastDisconnect.error?.output?.statusCode !== 401);
       if (shouldReconnect) {
         console.log('Disconnected, reconnecting...');
         Primon();
