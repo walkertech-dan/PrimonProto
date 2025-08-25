@@ -79,7 +79,6 @@ async function Primon() {
 
   sock = makeWASocket({
     logger,
-    printQRInTerminal: true,
     markOnlineOnConnect: false,
     browser: ["PrimonProto", "Safari", "1.0.0"],
     auth: state,
