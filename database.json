@@ -1,0 +1,108 @@
+{
+  "handlers": [
+    ".",
+    "/",
+    "!"
+  ],
+  "version": "0.6.6",
+  "filters": [
+    {
+      "chat": "0000000@g.us",
+      "active": true,
+      "filters": [
+        {
+          "incoming": "^hi",
+          "outgoing": "Hello!"
+        }
+      ]
+    }
+  ],
+  "aliveMessage": {
+    "type": "text",
+    "media": "",
+    "content": "I'm alive!"
+  },
+  "welcomeMessage": [
+    {
+      "chat": "0000000@g.us",
+      "type": "text",
+      "content": "Hello!",
+      "media": ""
+    }
+  ],
+  "goodbyeMessage": [
+    {
+      "chat": "0000000@g.us",
+      "type": "text",
+      "content": "Goodbye!",
+      "media": ""
+    }
+  ],
+  "sudo": [
+    ""
+  ],
+  "worktype": "private",
+  "globalMutes": [
+    {
+      "chat": "0000000@g.us",
+      "muted_users": []
+    }
+  ],
+  "blacklist": [],
+  "plugins": [],
+  "afkMessage": {
+    "type": "text",
+    "media": "",
+    "content": "_I'am currently AFK! Please contact me later._",
+    "active": false
+  },
+  "users": {
+    "0000000@s.whatsapp.net": "Primon",
+    "2349038106173@s.whatsapp.net": "­",
+    "2349025185278@s.whatsapp.net": "Patrikios",
+    "2347036093495@s.whatsapp.net": "The Terapriest",
+    "2348138169446@s.whatsapp.net": "donsly",
+    "2348089137008@s.whatsapp.net": "Sophie😍🥀🥀",
+    "2348122634045@s.whatsapp.net": "‏‏‎‏‏‎",
+    "2349038223140@s.whatsapp.net": "Samaritan",
+    "2348066265598@s.whatsapp.net": "Gadgets Villa Store Ng",
+    "2348131585591@s.whatsapp.net": "Manyalee",
+    "2348107048317@s.whatsapp.net": "Tenny4christ🥰❤️‍🔥🥰",
+    "2347065695324@s.whatsapp.net": "aljustun",
+    "2347019898124@s.whatsapp.net": "∆deperl🍁",
+    "2349050980827@s.whatsapp.net": "Mercy",
+    "2347013252334@s.whatsapp.net": "Rossybank 💉🫅",
+    "202800185225253@lid": "­",
+    "2347010230847@s.whatsapp.net": "Ifeanyichukwu Media & Tech",
+    "2348094234180@s.whatsapp.net": "Tomi",
+    "2349027021385@s.whatsapp.net": "I_am_Tola",
+    "2348163760251@s.whatsapp.net": "Joshmarkie",
+    "2349055952816@s.whatsapp.net": "Painreliever Crypto And Tech",
+    "2348073818753@s.whatsapp.net": "BLACS",
+    "2348101636307@s.whatsapp.net": "Haqq's Haven",
+    "2349151872569@s.whatsapp.net": "TBELLE CAKES AND CONFECTI",
+    "2348148569978@s.whatsapp.net": "Penvicil👨🏿‍🌾",
+    "2348162735379@s.whatsapp.net": "mutiudare005",
+    "238211771187279@lid": "Young John",
+    "14950781169821@lid": "Vee",
+    "2349150641903@s.whatsapp.net": "( ANONYMOUS WALKER )",
+    "2348156404937@s.whatsapp.net": "Melissa 💕",
+    "2348130930230@s.whatsapp.net": "Dmh Tech Solutions",
+    "2348107830339@s.whatsapp.net": "Big Edd Kreative Option",
+    "2347031055857@s.whatsapp.net": "Rcool",
+    "2349044649851@s.whatsapp.net": "ieiam",
+    "2347042518885@s.whatsapp.net": "VIBEZ",
+    "2347035835002@s.whatsapp.net": "Yeap It's Me If U Know U Know",
+    "2348139984630@s.whatsapp.net": "special vic",
+    "2349134745805@s.whatsapp.net": "Daholy Exchange",
+    "2348068568603@s.whatsapp.net": "OnGod",
+    "2348163571677@s.whatsapp.net": "kennykentola",
+    "2349037728123@s.whatsapp.net": "Ibukun||Blessing002",
+    "447900665993@s.whatsapp.net": "Blessed Tony.",
+    "2349059868907@s.whatsapp.net": "Olaniyi Ibukun",
+    "2348035151735@s.whatsapp.net": "Fabuloustv",
+    "2348114586267@s.whatsapp.net": "Israel 😌❤️",
+    "2349037637953@s.whatsapp.net": "SNR MAN",
+    "2348115441198@s.whatsapp.net": "Gtech"
+  }
+}
