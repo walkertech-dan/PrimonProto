@@ -81,7 +81,7 @@ async function Primon() {
     logger,
     printQRInTerminal: true,
     markOnlineOnConnect: false,
-    browser: ["Ubuntu", "Chrome", "20.0.04"],
+    browser: ["PrimonProto", "Safari", "1.0.0"],
     auth: state,
     version: version,
   });
