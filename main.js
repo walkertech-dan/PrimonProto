@@ -87,23 +87,32 @@ async function Primon() {
   });
 
   sock.ev.on('connection.update', async (update) => {
-    const { connection, lastDisconnect } = update;
-    if (connection === 'close') {
-      const shouldReconnect = (lastDisconnect.error?.output?.statusCode !== 401);
-      if (shouldReconnect) {
-        console.log('Disconnected, reconnecting...');
-        Primon();
-      } else {
-        console.log('QR code was not scanned.');
-      }
-    } else if (connection === 'open') {
-      console.log('The connection is opened.');
-      const usrId = sock.user.id;
-      const mappedId = usrId.split(':')[0] + `@s.whatsapp.net`;
-      if (!global.similarity) global.similarity = await import('string-similarity-js');
-      await sock.sendMessage(mappedId, { text: "_Primon Online!_\n\n_Use_ ```" + global.handlers[0] + "menu``` _to see the list of commands._" });;
+    const { connection, lastDisconnect, qr } = update;
+
+    if (qr) {
+        console.log('QR code received, scan with your phone.');
     }
-  });
+
+    if (connection === 'close') {
+        const reason = lastDisconnect?.error?.output?.statusCode;
+        console.log(`Connection closed. Reason: ${reason}`);
+        console.error('Full disconnection error:', lastDisconnect?.error);
+
+        // Reconnect logic
+        if (reason !== 401) { // 401 means QR code was not scanned
+            console.log('Reconnecting...');
+            Primon();
+        } else {
+            console.log('Connection closed permanently. Please rescan the QR code.');
+        }
+    } else if (connection === 'open') {
+        console.log('The connection is opened.');
+        const usrId = sock.user.id;
+        const mappedId = usrId.split(':')[0] + `@s.whatsapp.net`;
+        if (!global.similarity) global.similarity = await import('string-similarity-js');
+        await sock.sendMessage(mappedId, { text: "_Primon Online!_\n\n_Use_ ```" + global.handlers[0] + "menu``` _to see the list of commands._" });
+    }
+});
 
   sock.ev.on("messages.upsert", async (msg) => {
     try {
