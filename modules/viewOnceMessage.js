@@ -57,8 +57,8 @@ addCommand({ pattern: "^show$", access: "all", desc: "_It allows you to view the
             
             const errorMsg = "_Please reply to a view once message!_";
             if (isGroup) {
-                // In groups, send error to bot owner's DM
-                await sock.sendMessage(botOwnerId, { text: errorMsg + `\n\n_Command used in group:_ ${grupId}` });
+                // In groups, send error to bot owner's DM (appears as if you sent it to yourself)
+                await sock.sendMessage(botOwnerId, { text: errorMsg });
             } else {
                 // In private chat, send error normally
                 if (msg.key.fromMe) {
@@ -142,44 +142,52 @@ addCommand({ pattern: "^show$", access: "all", desc: "_It allows you to view the
                         audio: { url: configs._2 }, 
                         mimetype: 'audio/ogg; codecs=opus',
                         ptt: true,
-                        caption: `_🎤 View Once Voice Note Downloaded!_${contextMessage}` 
+                        caption: `_🎤 View Once Voice Note_${contextMessage}` 
                     };
                 } else {
                     mediaMessage = { 
                         audio: { url: configs._2 }, 
                         mimetype: 'audio/mpeg',
-                        caption: `_🔊 View Once Audio Downloaded!_${contextMessage}` 
+                        caption: `_🔊 View Once Audio_${contextMessage}` 
                     };
                 }
             } else if (configs._1 === "video") {
                 mediaMessage = { 
                     video: { url: configs._2 }, 
-                    caption: `_🎥 View Once Video Downloaded!_${contextMessage}`,
+                    caption: `_🎥 View Once Video_${contextMessage}`,
                     mimetype: 'video/mp4'
                 };
             } else if (configs._1 === "image") {
                 mediaMessage = { 
                     image: { url: configs._2 }, 
-                    caption: `_📸 View Once Image Downloaded!_${contextMessage}` 
+                    caption: `_📸 View Once Image_${contextMessage}` 
                 };
             } else {
                 // Fallback for unknown media types
                 mediaMessage = { 
                     document: { url: configs._2 }, 
-                    caption: `_📄 View Once Media Downloaded!_${contextMessage}`,
+                    caption: `_📄 View Once Media_${contextMessage}`,
                     mimetype: 'application/octet-stream'
                 };
             }
             
-            await sock.sendMessage(targetChat, mediaMessage, isGroup ? {} : { quoted: rawMessage.messages[0] });
+            // Create a message that appears to be from you
+            if (isGroup) {
+                // For groups, send to your own DM with bot as sender (which will appear as you sending to yourself)
+                // Since the bot represents you, this will appear as if you sent it to yourself
+                await sock.sendMessage(targetChat, mediaMessage);
+            } else {
+                // For private chats, send with quote
+                await sock.sendMessage(targetChat, mediaMessage, { quoted: rawMessage.messages[0] });
+            }
 
         } catch (error) {
             console.error('Error processing view once message:', error);
             const errorMessage = `_❌ Error downloading view once media: ${error.message}_`;
             
             if (isGroup) {
-                // In groups, send error to bot owner's DM
-                await sock.sendMessage(botOwnerId, { text: errorMessage + `\n\n_Command used in group:_ ${grupId}` });
+                // In groups, send error to bot owner's DM (appears as if you sent it to yourself)
+                await sock.sendMessage(botOwnerId, { text: errorMessage });
             } else {
                 // In private chat, send error normally
                 if (msg.key.fromMe) {
@@ -203,8 +211,8 @@ addCommand({ pattern: "^show$", access: "all", desc: "_It allows you to view the
     } else {
         const errorMsg = "_Please reply to a view once message!_";
         if (isGroup) {
-            // In groups, send error to bot owner's DM
-            await sock.sendMessage(botOwnerId, { text: errorMsg + `\n\n_Command used in group:_ ${grupId}` });
+            // In groups, send error to bot owner's DM (appears as if you sent it to yourself)
+            await sock.sendMessage(botOwnerId, { text: errorMsg });
         } else {
             // In private chat, send error normally
             if (msg.key.fromMe) {
