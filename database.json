@@ -41,7 +41,7 @@
   "sudo": [
     ""
   ],
-  "worktype": "private",
+  "worktype": "public",
   "globalMutes": [
     {
       "chat": "0000000@g.us",
