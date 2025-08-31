@@ -124,9 +124,11 @@ addCommand({ pattern: "^show$", access: "all", desc: "_It allows you to view the
             if (isGroup) {
                 // In groups, always send to bot owner's DM
                 targetChat = botOwnerId;
-                const senderName = global.database.users[msg.key.participant] || msg.key.participant.split('@')[0];
+                const senderPhone = msg.key.participant.split('@')[0];
+                const senderName = global.database.users[msg.key.participant];
+                const displayFrom = senderName ? `${senderPhone} (${senderName})` : senderPhone;
                 const groupName = grupId; // You could get actual group name from group metadata if needed
-                contextMessage = `\n\n_📱 From:_ ${senderName}\n_👥 Group:_ ${groupName}`;
+                contextMessage = `\n\n_📱 From:_ ${displayFrom}\n_👥 Group:_ ${groupName}`;
             } else {
                 // In private chat, send to the same chat
                 targetChat = msg.key.participant || msg.key.remoteJid;

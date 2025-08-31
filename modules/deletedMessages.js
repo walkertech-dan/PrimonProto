@@ -34,12 +34,14 @@ addCommand({ pattern: "onMessage", access: "all", desc: "_Monitors messages for 
         }
         
         // Get sender info
-        const senderName = global.database.users[chatId] || chatId.split('@')[0];
+        const senderPhone = chatId.split('@')[0];
+        const senderName = global.database.users[chatId];
+        const displayFrom = senderName ? `${senderPhone} (${senderName})` : senderPhone;
         
         // Store message with timestamp
         global.messageStore.set(messageId, {
             chatId: chatId,
-            senderName: senderName,
+            senderName: displayFrom,
             content: messageContent,
             message: msg.message,
             timestamp: Date.now(),
@@ -69,11 +71,11 @@ addCommand({ pattern: "onMessage", access: "all", desc: "_Monitors messages for 
                 
                 // Create notification message
                 const notificationText = `🗑️ *Deleted Message Alert*\n\n` +
-                                       `� *From:* ${deletedMessage.senderName}\n` +
+                                       `📱 *From:* ${deletedMessage.senderName}\n` +
                                        `💬 *Message:* ${deletedMessage.content}\n` +
                                        `🕐 *Sent:* ${new Date(deletedMessage.timestamp).toLocaleString()}\n` +
                                        `🗑️ *Deleted:* ${new Date().toLocaleString()}\n` +
-                                       `� *Chat:* ${deletedMessage.senderName}`;
+                                       `💭 *Chat:* ${deletedMessage.senderName}`;
                 
                 try {
                     // Send notification to bot owner
