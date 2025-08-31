@@ -4,8 +4,9 @@
   "description": "A bot for WhatsApp automation",
   "main": "index.js",
   "scripts": {
-    "debug": "node --inspect index.js",
-    "start": "node main.js"
+    "build": "echo 'Build completed'",
+    "start": "node main.js",
+    "debug": "node --inspect main.js"
   },
   "keywords": [],
   "author": "Phaticusthiccy",
