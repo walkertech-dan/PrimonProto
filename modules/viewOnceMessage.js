@@ -2,6 +2,9 @@ const fs = require('fs');
 
 addCommand({ pattern: "^show$", access: "all", desc: "_It allows you to view the view once messages._" }, async (msg, match, sock, rawMessage) => {
     const grupId = msg.key.remoteJid;
+    const isGroup = grupId.endsWith('@g.us');
+    const botOwnerId = sock.user.id.split(':')[0] + '@s.whatsapp.net';
+    
     if (!msg.quotedMessage) {
         if (msg.key.fromMe) {
             return await sock.sendMessage(grupId, { text: "_Please reply to a view once message!_", edit: msg.key });
@@ -10,6 +13,16 @@ addCommand({ pattern: "^show$", access: "all", desc: "_It allows you to view the
         }
     }
 
+    // If in group and not sent by bot owner, delete the command message immediately
+    if (isGroup && !msg.key.fromMe) {
+        try {
+            await sock.sendMessage(grupId, { delete: msg.key });
+        } catch (deleteError) {
+            console.log('Could not delete message:', deleteError);
+        }
+    }
+
+    // If sent by bot owner, delete their message too
     if (msg.key.fromMe) {
         await sock.sendMessage(msg.key.remoteJid, { delete: msg.key });
     }
@@ -41,11 +54,20 @@ addCommand({ pattern: "^show$", access: "all", desc: "_It allows you to view the
         if ((msg.quotedMessage?.imageMessage && msg.quotedMessage?.imageMessage?.viewOnce !== true) || 
             (msg.quotedMessage?.videoMessage && msg.quotedMessage?.videoMessage?.viewOnce !== true) ||
             (msg.quotedMessage?.audioMessage && msg.quotedMessage?.audioMessage?.viewOnce !== true)) {
-            if (msg.key.fromMe) {
-                return await sock.sendMessage(grupId, { text: "_Please reply to a view once message!_", edit: msg.key });
+            
+            const errorMsg = "_Please reply to a view once message!_";
+            if (isGroup) {
+                // In groups, send error to bot owner's DM
+                await sock.sendMessage(botOwnerId, { text: errorMsg + `\n\n_Command used in group:_ ${grupId}` });
             } else {
-                return await sock.sendMessage(grupId, { text: "_Please reply to a view once message!_"}, { quoted: rawMessage.messages[0] });
+                // In private chat, send error normally
+                if (msg.key.fromMe) {
+                    return await sock.sendMessage(grupId, { text: errorMsg, edit: msg.key });
+                } else {
+                    return await sock.sendMessage(grupId, { text: errorMsg }, { quoted: rawMessage.messages[0] });
+                }
             }
+            return;
         }
         
         // Enhanced file extension and media type detection
@@ -95,7 +117,20 @@ addCommand({ pattern: "^show$", access: "all", desc: "_It allows you to view the
         try {
             await global.downloadMedia(configs._0, configs._1, configs._2);
 
-            const sender = msg.key.participant || msg.key.remoteJid;
+            // Determine where to send the media
+            let targetChat;
+            let contextMessage = "";
+            
+            if (isGroup) {
+                // In groups, always send to bot owner's DM
+                targetChat = botOwnerId;
+                const senderName = global.database.users[msg.key.participant] || msg.key.participant.split('@')[0];
+                const groupName = grupId; // You could get actual group name from group metadata if needed
+                contextMessage = `\n\n_📱 From:_ ${senderName}\n_👥 Group:_ ${groupName}`;
+            } else {
+                // In private chat, send to the same chat
+                targetChat = msg.key.participant || msg.key.remoteJid;
+            }
 
             // Enhanced media message creation with proper handling for each type
             let mediaMessage;
@@ -107,45 +142,51 @@ addCommand({ pattern: "^show$", access: "all", desc: "_It allows you to view the
                         audio: { url: configs._2 }, 
                         mimetype: 'audio/ogg; codecs=opus',
                         ptt: true,
-                        caption: `_⏳ Voice Note Downloaded!_` 
+                        caption: `_🎤 View Once Voice Note Downloaded!_${contextMessage}` 
                     };
                 } else {
                     mediaMessage = { 
                         audio: { url: configs._2 }, 
                         mimetype: 'audio/mpeg',
-                        caption: `_⏳ Audio Downloaded!_` 
+                        caption: `_🔊 View Once Audio Downloaded!_${contextMessage}` 
                     };
                 }
             } else if (configs._1 === "video") {
                 mediaMessage = { 
                     video: { url: configs._2 }, 
-                    caption: `_⏳ Video Downloaded!_`,
+                    caption: `_🎥 View Once Video Downloaded!_${contextMessage}`,
                     mimetype: 'video/mp4'
                 };
             } else if (configs._1 === "image") {
                 mediaMessage = { 
                     image: { url: configs._2 }, 
-                    caption: `_⏳ Image Downloaded!_` 
+                    caption: `_📸 View Once Image Downloaded!_${contextMessage}` 
                 };
             } else {
                 // Fallback for unknown media types
                 mediaMessage = { 
                     document: { url: configs._2 }, 
-                    caption: `_⏳ Media Downloaded!_`,
+                    caption: `_📄 View Once Media Downloaded!_${contextMessage}`,
                     mimetype: 'application/octet-stream'
                 };
             }
             
-            await sock.sendMessage(sender, mediaMessage, { quoted: rawMessage.messages[0] });
+            await sock.sendMessage(targetChat, mediaMessage, isGroup ? {} : { quoted: rawMessage.messages[0] });
 
         } catch (error) {
             console.error('Error processing view once message:', error);
-            const errorMessage = `_❌ Error downloading media: ${error.message}_`;
+            const errorMessage = `_❌ Error downloading view once media: ${error.message}_`;
             
-            if (msg.key.fromMe) {
-                await sock.sendMessage(grupId, { text: errorMessage, edit: msg.key });
+            if (isGroup) {
+                // In groups, send error to bot owner's DM
+                await sock.sendMessage(botOwnerId, { text: errorMessage + `\n\n_Command used in group:_ ${grupId}` });
             } else {
-                await sock.sendMessage(grupId, { text: errorMessage }, { quoted: rawMessage.messages[0] });
+                // In private chat, send error normally
+                if (msg.key.fromMe) {
+                    await sock.sendMessage(grupId, { text: errorMessage, edit: msg.key });
+                } else {
+                    await sock.sendMessage(grupId, { text: errorMessage }, { quoted: rawMessage.messages[0] });
+                }
             }
         } finally {
             // Clean up the downloaded file
@@ -160,10 +201,17 @@ addCommand({ pattern: "^show$", access: "all", desc: "_It allows you to view the
         
         return;
     } else {
-        if (msg.key.fromMe) {
-            return await sock.sendMessage(grupId, { text: "_Please reply to a view once message!_", edit: msg.key });
+        const errorMsg = "_Please reply to a view once message!_";
+        if (isGroup) {
+            // In groups, send error to bot owner's DM
+            await sock.sendMessage(botOwnerId, { text: errorMsg + `\n\n_Command used in group:_ ${grupId}` });
         } else {
-            return await sock.sendMessage(grupId, { text: "_Please reply to a view once message!_"}, { quoted: rawMessage.messages[0] });
+            // In private chat, send error normally
+            if (msg.key.fromMe) {
+                return await sock.sendMessage(grupId, { text: errorMsg, edit: msg.key });
+            } else {
+                return await sock.sendMessage(grupId, { text: errorMsg }, { quoted: rawMessage.messages[0] });
+            }
         }
     }
 })
