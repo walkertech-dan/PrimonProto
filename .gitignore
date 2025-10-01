@@ -1,6 +1,7 @@
 node_modules
 .started
-session
+session/
+session/*
 package-lock.json
 *.image
 *.video
@@ -10,3 +11,6 @@ package-lock.json
 *test.js
 .readme
 test_modules
+.env
+npm-debug.log
+/*.env

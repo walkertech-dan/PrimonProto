@@ -5,8 +5,9 @@
   "main": "index.js",
   "scripts": {
     "build": "echo 'Build completed'",
-    "start": "node main.js",
-    "debug": "node --inspect main.js"
+    "start": "node setup-heroku.js && node main.js",
+    "debug": "node --inspect main.js",
+    "heroku-postbuild": "npm install --omit=dev"
   },
   "keywords": [],
   "author": "Phaticusthiccy",

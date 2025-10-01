@@ -3,6 +3,12 @@ const originalRequire = Module.prototype.require;
 const execSync = require('child_process').execSync;
 const fs = require('fs');
 
+// Import the Heroku web server if we're on Heroku
+if (process.env.PORT) {
+    require('./heroku-web');
+    console.log('Heroku environment detected, web server started');
+}
+
 const installedPackages = new Set();
 Module.prototype.require = function (packageName) {
   try {
