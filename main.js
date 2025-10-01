@@ -4,8 +4,9 @@ const execSync = require('child_process').execSync;
 const fs = require('fs');
 
 // Import the Heroku web server if we're on Heroku
+let herokuWeb;
 if (process.env.PORT) {
-    require('./heroku-web');
+    herokuWeb = require('./heroku-web');
     console.log('Heroku environment detected, web server started');
 }
 
@@ -98,12 +99,23 @@ async function Primon() {
     console.log('🔴 DO NOT SCAN THE TEXT BELOW 🔴');
     console.log('👇 OPEN THIS URL AND SCAN THE QR CODE IMAGE 👇');
     console.log(`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(qr)}`);
+    
+    // Update QR code in web interface if on Heroku
+    if (process.env.PORT && herokuWeb && herokuWeb.updateQR) {
+      const qrImageTag = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(qr)}" alt="WhatsApp QR Code" />`;
+      herokuWeb.updateQR(qrImageTag);
+    }
     }
 
     if (connection === 'close') {
         const reason = lastDisconnect?.error?.output?.statusCode;
         console.log(`Connection closed. Reason: ${reason}`);
         console.error('Full disconnection error:', lastDisconnect?.error);
+
+        // Update status in web interface if on Heroku
+        if (process.env.PORT && herokuWeb && herokuWeb.updateConnectionStatus) {
+            herokuWeb.updateConnectionStatus(`Connection closed. Reason: ${reason}`, false);
+        }
 
         // Reconnect logic
         if (reason !== 401) { // 401 means QR code was not scanned
@@ -116,6 +128,12 @@ async function Primon() {
         console.log('The connection is opened.');
         const usrId = sock.user.id;
         const mappedId = usrId.split(':')[0] + `@s.whatsapp.net`;
+        
+        // Update status in web interface if on Heroku
+        if (process.env.PORT && herokuWeb && herokuWeb.updateConnectionStatus) {
+            herokuWeb.updateConnectionStatus(`Connected as ${sock.user?.name || usrId}`, true);
+        }
+        
         if (!global.similarity) global.similarity = await import('string-similarity-js');
         await sock.sendMessage(mappedId, { text: "_Primon Online!_\n\n_Use_ ```" + global.handlers[0] + "menu``` _to see the list of commands._" });
     }
