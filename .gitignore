@@ -2,6 +2,7 @@ node_modules
 .started
 session/
 session/*
+*.session.json
 package-lock.json
 *.image
 *.video
