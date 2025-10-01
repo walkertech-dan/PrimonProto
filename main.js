@@ -4,8 +4,9 @@ const execSync = require('child_process').execSync;
 const fs = require('fs');
 
 // Import the Heroku web server if we're on Heroku
+let webServer;
 if (process.env.PORT) {
-    require('./heroku-web');
+    webServer = require('./heroku-web');
     console.log('Heroku environment detected, web server started');
 }
 
@@ -95,14 +96,17 @@ async function Primon() {
     const { connection, lastDisconnect, qr } = update;
 
     if (qr) {
-    console.log('🔴 DO NOT SCAN THE TEXT BELOW 🔴');
-    console.log('👇 OPEN THIS URL AND SCAN THE QR CODE IMAGE 👇');
-    console.log(`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(qr)}`);
-    
-    // For Heroku, log a clearer message
-    if (process.env.PORT) {
-      console.log('⚠️ HEROKU DEPLOYMENT: Open the QR code URL above in your browser to scan it ⚠️');
-    }
+      const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(qr)}`;
+      console.log('🔴 DO NOT SCAN THE TEXT BELOW 🔴');
+      console.log('👇 OPEN THIS URL AND SCAN THE QR CODE IMAGE 👇');
+      console.log(qrCodeUrl);
+      
+      // For Heroku, update the web server with QR code URL
+      if (process.env.PORT && webServer && webServer.setQrCodeUrl) {
+        webServer.setQrCodeUrl(qrCodeUrl);
+        console.log('⚠️ HEROKU DEPLOYMENT: QR code is now available on the web interface ⚠️');
+        console.log(`⚠️ Visit your app URL to scan the QR code: https://<your-app-name>.herokuapp.com ⚠️`);
+      }
     }
 
     if (connection === 'close') {
