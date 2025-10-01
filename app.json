@@ -1,0 +1,27 @@
+{
+  "name": "WhatsApp Bot",
+  "description": "A WhatsApp automation bot",
+  "repository": "https://github.com/walker-ziro/PrimonProto",
+  "logo": "https://raw.githubusercontent.com/walker-ziro/PrimonProto/main/src/new_version.png",
+  "keywords": ["whatsapp", "bot", "automation"],
+  "env": {
+    "WORKTYPE": {
+      "description": "Set to 'public' for public use, 'private' for private use",
+      "value": "public",
+      "required": false
+    },
+    "SUDO_USERS": {
+      "description": "Comma-separated list of phone numbers that have admin access",
+      "value": "",
+      "required": false
+    }
+  },
+  "buildpacks": [
+    {
+      "url": "heroku/nodejs"
+    },
+    {
+      "url": "https://github.com/jonathanong/heroku-buildpack-ffmpeg-latest.git"
+    }
+  ]
+}
