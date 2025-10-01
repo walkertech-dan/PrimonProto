@@ -97,15 +97,23 @@ You can easily deploy the bot to Heroku for 24/7 operation:
 3. **After deployment, go to the Resources tab** and ensure the web dyno is turned ON.
 
 4. **To scan the QR code:**
-   - View the Heroku logs to get the QR code:
-   ```
-   heroku logs --tail -a your-app-name
-   ```
-   - Look for a line containing "OPEN THIS URL AND SCAN THE QR CODE IMAGE"
-   - Open that URL in your browser to see the QR code
+   - Visit your app URL directly (https://your-app-name.herokuapp.com) to see the QR code in the browser
+   - If the QR code doesn't appear on the webpage:
+     - View the Heroku logs to get the QR code URL: `heroku logs --tail -a your-app-name`
+     - Look for a line containing "OPEN THIS URL AND SCAN THE QR CODE IMAGE"
+     - Open that URL in your browser to see the QR code
    - Scan the displayed QR code with your WhatsApp app
 
 5. **Keep your bot alive** by using a service like [UptimeRobot](https://uptimerobot.com/) to ping your app URL every 25 minutes.
+
+6. **Understanding Session Files:**
+   - Session files are stored in the `session/` directory on Heroku
+   - These files contain your WhatsApp authentication credentials
+   - On Heroku, session files are ephemeral and will be lost if the dyno restarts
+   - To maintain persistent sessions, use one of these options:
+     - Connect to a database service (see Advanced Configuration)
+     - Use Heroku's add-ons like Heroku Postgres to store sessions
+     - Back up your session files periodically using `heroku run "tar -czf session-backup.tar.gz session && cat session-backup.tar.gz" > backup.tar.gz`
 
 ### Manual Heroku Deployment
 
