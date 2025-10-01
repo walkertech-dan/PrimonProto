@@ -1,6 +1,19 @@
 # PrimonProto - WhatsApp Bot
 
-PrimonProto is a versatile WhatsApp bot built with Node.js and the Baileys library. It offers a range of features for automation and enhanced group management, making your WhatsApp experience more efficient and enjoyable.
+PrimonProto is a versatile WhatsApp bot built with Node.js and the @whiskeysockets/baileys library. It offers a range of features for automation and enhanced group management, making your WhatsApp experience more efficient and enjoyable.
+
+## Table of Contents
+- [Features](#features)
+- [Installation Options](#installation-options)
+  - [Local Installation](#local-installation)
+  - [Deploy to Heroku](#deploy-to-heroku)
+  - [Manual Heroku Deployment](#manual-heroku-deployment)
+- [Management Commands](#management-commands)
+- [Usage](#usage)
+- [Configuration](#configuration)
+- [Multi-Bot Deployment](#multi-bot-deployment)
+- [Contributing](#contributing)
+- [License](#license)
 
 ## Features
 
@@ -33,14 +46,16 @@ PrimonProto is a versatile WhatsApp bot built with Node.js and the Baileys libra
 * **Auto-Updater:** Stay up-to-date with the latest features and improvements.
 
 
-## Installation
+## Installation Options
 
-These instructions assume you have Node.js (version 16 or higher) and npm (or yarn) installed.
+### Local Installation
+
+These instructions assume you have Node.js (version 16 or higher) and npm installed.
 
 1. **Clone the repository:**
 
    ```bash
-   git clone https://github.com/phaticusthiccy/PrimonProto.git
+   git clone https://github.com/walker-ziro/PrimonProto.git
    cd PrimonProto
    ```
 
@@ -50,26 +65,83 @@ These instructions assume you have Node.js (version 16 or higher) and npm (or ya
    npm install
    ```
 
-3. **Generate QR Code and Authenticate:**
+3. **Start the bot:**
 
    ```bash
-   node qr.js
+   npm start
    ```
 
-   Follow the on-screen prompts to scan the QR code with your WhatsApp account. This step is only required for the initial setup.
+   A QR code will be displayed in the console. Scan it with your WhatsApp account to authenticate. This step is only required for the initial setup.
 
-4. **Start the bot:**
+4. **For background operation (optional):**
 
    ```bash
+   npm install -g pm2
    pm2 start main.js
    ```
 
    This will run the bot in the background using pm2.
 
-##  Management Commands (Using PM2)
+### Deploy to Heroku
 
-* **View Logs:** `pm2 logs`  (Useful for debugging)
-* **Kill (Force Stop):** `pm2 kill`
+You can easily deploy the bot to Heroku for 24/7 operation:
+
+1. **Click the Deploy button:**
+
+   [![Deploy](https://www.herokucdn.com/deploy/button.svg)](https://heroku.com/deploy?template=https://github.com/walker-ziro/PrimonProto)
+
+2. **Configure environment variables:**
+   - `WORKTYPE`: Set to "public" or "private" (default: public)
+   - `SUDO_USERS`: Comma-separated list of phone numbers that can use admin commands
+
+3. **After deployment, go to the Resources tab** and ensure the web dyno is turned ON.
+
+4. **To scan the QR code:**
+   - Visit your app URL (e.g., `https://your-app-name.herokuapp.com`)
+   - You'll see a web interface displaying the QR code
+   - Scan this QR code with your WhatsApp app
+   - The page will automatically update when connected
+
+   Alternatively, you can view the logs to get a QR code URL:
+   ```
+   heroku logs --tail -a your-app-name
+   ```
+
+5. **Keep your bot alive** by using a service like [UptimeRobot](https://uptimerobot.com/) to ping your app URL every 25 minutes.
+
+### Manual Heroku Deployment
+
+```bash
+# Install Heroku CLI
+# Login to Heroku
+heroku login
+
+# Create a new Heroku app
+heroku create your-app-name
+
+# Push to Heroku
+git push heroku main
+
+# Set environment variables
+heroku config:set WORKTYPE=public
+heroku config:set SUDO_USERS=1234567890,0987654321
+
+# View logs to scan QR code
+heroku logs --tail
+```
+
+## Management Commands
+
+### Local Deployment
+* **Start:** `npm start` or `node main.js`
+* **View Logs:** `pm2 logs` (if using PM2)
+* **Stop:** `pm2 stop main` (if using PM2)
+* **Kill (Force Stop):** `pm2 kill` (if using PM2)
+
+### Heroku Deployment
+* **View Logs:** `heroku logs --tail -a your-app-name`
+* **Restart:** `heroku restart -a your-app-name`
+* **Configure:** `heroku config:set KEY=VALUE -a your-app-name`
 
 ## Usage
 
@@ -135,6 +207,33 @@ The `database.json` file stores the bot's configuration.  You can edit this file
 * **Sudo Users:**  Phone numbers (with country code) of users with sudo access.
 * **Work Type:** Set to "public" or "private" to control who can use the bot.
 
+
+## Multi-Bot Deployment
+
+This repository supports deploying multiple bot instances from the same codebase using Git branches:
+
+### Available Branches
+- `main` - Development branch with the latest features
+- `bot-instance-1` - Configuration for first bot instance
+- `bot-instance-2` - Configuration for second bot instance
+
+### Using Multiple Bot Instances
+
+1. **In Heroku**: Create separate apps and set each to deploy from a different branch
+2. **For Updates**: Make changes to the `main` branch, then merge them to specific bot branches:
+
+```bash
+# Update all branches with changes from main
+git checkout bot-instance-1
+git merge main
+git push origin bot-instance-1
+
+git checkout bot-instance-2
+git merge main
+git push origin bot-instance-2
+```
+
+This approach allows you to maintain multiple bot configurations while sharing the same codebase.
 
 ## Contributing
 
