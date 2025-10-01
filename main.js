@@ -4,9 +4,8 @@ const execSync = require('child_process').execSync;
 const fs = require('fs');
 
 // Import the Heroku web server if we're on Heroku
-let herokuWeb;
 if (process.env.PORT) {
-    herokuWeb = require('./heroku-web');
+    require('./heroku-web');
     console.log('Heroku environment detected, web server started');
 }
 
@@ -100,10 +99,9 @@ async function Primon() {
     console.log('👇 OPEN THIS URL AND SCAN THE QR CODE IMAGE 👇');
     console.log(`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(qr)}`);
     
-    // Update QR code in web interface if on Heroku
-    if (process.env.PORT && herokuWeb && herokuWeb.updateQR) {
-      const qrImageTag = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(qr)}" alt="WhatsApp QR Code" />`;
-      herokuWeb.updateQR(qrImageTag);
+    // For Heroku, log a clearer message
+    if (process.env.PORT) {
+      console.log('⚠️ HEROKU DEPLOYMENT: Open the QR code URL above in your browser to scan it ⚠️');
     }
     }
 
@@ -112,9 +110,9 @@ async function Primon() {
         console.log(`Connection closed. Reason: ${reason}`);
         console.error('Full disconnection error:', lastDisconnect?.error);
 
-        // Update status in web interface if on Heroku
-        if (process.env.PORT && herokuWeb && herokuWeb.updateConnectionStatus) {
-            herokuWeb.updateConnectionStatus(`Connection closed. Reason: ${reason}`, false);
+        // Log for Heroku
+        if (process.env.PORT) {
+            console.log(`Heroku: Connection closed. Reason: ${reason}`);
         }
 
         // Reconnect logic
@@ -129,9 +127,9 @@ async function Primon() {
         const usrId = sock.user.id;
         const mappedId = usrId.split(':')[0] + `@s.whatsapp.net`;
         
-        // Update status in web interface if on Heroku
-        if (process.env.PORT && herokuWeb && herokuWeb.updateConnectionStatus) {
-            herokuWeb.updateConnectionStatus(`Connected as ${sock.user?.name || usrId}`, true);
+        // Log for Heroku
+        if (process.env.PORT) {
+            console.log(`Heroku: Connected as ${sock.user?.name || usrId}`);
         }
         
         if (!global.similarity) global.similarity = await import('string-similarity-js');
