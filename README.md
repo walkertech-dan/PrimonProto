@@ -97,15 +97,13 @@ You can easily deploy the bot to Heroku for 24/7 operation:
 3. **After deployment, go to the Resources tab** and ensure the web dyno is turned ON.
 
 4. **To scan the QR code:**
-   - Visit your app URL (e.g., `https://your-app-name.herokuapp.com`)
-   - You'll see a web interface displaying the QR code
-   - Scan this QR code with your WhatsApp app
-   - The page will automatically update when connected
-
-   Alternatively, you can view the logs to get a QR code URL:
+   - View the Heroku logs to get the QR code:
    ```
    heroku logs --tail -a your-app-name
    ```
+   - Look for a line containing "OPEN THIS URL AND SCAN THE QR CODE IMAGE"
+   - Open that URL in your browser to see the QR code
+   - Scan the displayed QR code with your WhatsApp app
 
 5. **Keep your bot alive** by using a service like [UptimeRobot](https://uptimerobot.com/) to ping your app URL every 25 minutes.
 
