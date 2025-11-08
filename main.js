@@ -92,9 +92,12 @@ const logger = pino({
 });
 
 async function Primon() {
-  const { version } = await fetchLatestBaileysVersion();
+  console.log('🚀 Starting Primon bot...');
 
-  // Load session from database if available, otherwise use file system
+  const { version } = await fetchLatestBaileysVersion();
+  console.log('📱 Baileys version:', version);
+
+  // Load session from database if available, otherwise start fresh
   let authState;
   if (db && process.env.DATABASE_URL) {
     try {
@@ -145,15 +148,78 @@ async function Primon() {
           }
         };
       } else {
-        console.log('No saved session in database, using file system auth');
-        authState = await useMultiFileAuthState(__dirname + "/session/");
+        console.log('No saved session in database, starting fresh session');
+        // Create a fresh auth state that will save to database
+        authState = {
+          state: {
+            creds: {},
+            keys: {
+              get: () => [],
+              set: async (data) => {
+                // Save keys to database
+                if (db && process.env.DATABASE_URL) {
+                  try {
+                    await db.saveAuthKeys(data);
+                    console.log('Auth keys saved to database');
+                  } catch (error) {
+                    console.error('Failed to save auth keys to database:', error);
+                  }
+                }
+              }
+            }
+          },
+          saveCreds: async (creds) => {
+            // Save credentials to database
+            if (db && process.env.DATABASE_URL) {
+              try {
+                const sessionData = JSON.stringify(creds);
+                await db.saveSession('whatsapp_auth', sessionData);
+                console.log('Session credentials saved to database');
+              } catch (error) {
+                console.error('Failed to save session to database:', error);
+              }
+            }
+          }
+        };
       }
     } catch (error) {
       console.error('Error loading session from database:', error);
-      console.log('Falling back to file system auth');
-      authState = await useMultiFileAuthState(__dirname + "/session/");
+      console.log('Starting fresh session due to database error');
+      // Create a fresh auth state that will save to database
+      authState = {
+        state: {
+          creds: {},
+          keys: {
+            get: () => [],
+            set: async (data) => {
+              // Save keys to database
+              if (db && process.env.DATABASE_URL) {
+                try {
+                  await db.saveAuthKeys(data);
+                  console.log('Auth keys saved to database');
+                } catch (error) {
+                  console.error('Failed to save auth keys to database:', error);
+                }
+              }
+            }
+          }
+        },
+        saveCreds: async (creds) => {
+          // Save credentials to database
+          if (db && process.env.DATABASE_URL) {
+            try {
+              const sessionData = JSON.stringify(creds);
+              await db.saveSession('whatsapp_auth', sessionData);
+              console.log('Session credentials saved to database');
+            } catch (error) {
+              console.error('Failed to save session to database:', error);
+            }
+          }
+        }
+      };
     }
   } else {
+    console.log('No database available, using file system auth');
     authState = await useMultiFileAuthState(__dirname + "/session/");
   }
 
