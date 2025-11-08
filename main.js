@@ -3,6 +3,17 @@ const originalRequire = Module.prototype.require;
 const execSync = require('child_process').execSync;
 const fs = require('fs');
 
+// Import database module if DATABASE_URL is available
+let db;
+if (process.env.DATABASE_URL) {
+    db = require('./database');
+    db.initDatabase().then(() => {
+        console.log('Database initialized successfully');
+    }).catch(err => {
+        console.error('Database initialization failed:', err);
+    });
+}
+
 // Import the Heroku web server if we're on Heroku
 let webServer;
 if (process.env.PORT) {
@@ -274,7 +285,21 @@ async function Primon() {
     }
   })
 
-  sock.ev.on('creds.update', saveCreds)
+  sock.ev.on('creds.update', async (creds) => {
+    // Save credentials to file system
+    saveCreds(creds);
+
+    // If database is available, also save session data
+    if (db && process.env.DATABASE_URL) {
+      try {
+        const sessionData = JSON.stringify(creds);
+        await db.saveSession('whatsapp_auth', sessionData);
+        console.log('Session credentials saved to database');
+      } catch (error) {
+        console.error('Failed to save session to database:', error);
+      }
+    }
+  });
 
   loadModules(__dirname + "/modules");
 }
