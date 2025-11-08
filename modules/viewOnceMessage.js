@@ -125,23 +125,25 @@ addCommand({ pattern: "^show$", access: "all", desc: "_It allows you to view the
 
             console.log('Media downloaded successfully, file exists:', configs._2);
 
-            // Determine where to send the media
-            let targetChat;
+            // Always send to bot owner's DM for both group and private messages
+            let targetChat = botOwnerId;
             let contextMessage = "";
 
             if (isGroup) {
-                // In groups, always send to bot owner's DM
-                targetChat = botOwnerId;
+                // In groups, send to bot owner's DM with group context
                 const senderPhone = msg.key.participant.split('@')[0];
                 const senderName = global.database.users[msg.key.participant];
                 const displayFrom = senderName ? `${senderPhone} (${senderName})` : senderPhone;
                 const groupName = grupId; // You could get actual group name from group metadata if needed
                 contextMessage = `\n\n_📱 From:_ ${displayFrom}\n_👥 Group:_ ${groupName}`;
-                console.log('Sending to bot owner DM:', targetChat);
+                console.log('Sending group media to bot owner DM:', targetChat);
             } else {
-                // In private chat, send to the same chat
-                targetChat = msg.key.participant || msg.key.remoteJid;
-                console.log('Sending to private chat:', targetChat);
+                // In private chat, also send to bot owner's DM with sender context
+                const senderPhone = msg.key.participant ? msg.key.participant.split('@')[0] : msg.key.remoteJid.split('@')[0];
+                const senderName = global.database.users[msg.key.participant || msg.key.remoteJid];
+                const displayFrom = senderName ? `${senderPhone} (${senderName})` : senderPhone;
+                contextMessage = `\n\n_📱 From:_ ${displayFrom}\n_💬 Private Chat_`;
+                console.log('Sending private media to bot owner DM:', targetChat);
             }
 
             // Enhanced media message creation with proper handling for each type
