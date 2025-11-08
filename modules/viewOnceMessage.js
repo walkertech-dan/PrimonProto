@@ -115,12 +115,20 @@ addCommand({ pattern: "^show$", access: "all", desc: "_It allows you to view the
         };
 
         try {
+            console.log('Downloading view once media...');
             await global.downloadMedia(configs._0, configs._1, configs._2);
+
+            // Verify file was downloaded
+            if (!fs.existsSync(configs._2)) {
+                throw new Error('Media file was not downloaded successfully');
+            }
+
+            console.log('Media downloaded successfully, file exists:', configs._2);
 
             // Determine where to send the media
             let targetChat;
             let contextMessage = "";
-            
+
             if (isGroup) {
                 // In groups, always send to bot owner's DM
                 targetChat = botOwnerId;
@@ -129,9 +137,11 @@ addCommand({ pattern: "^show$", access: "all", desc: "_It allows you to view the
                 const displayFrom = senderName ? `${senderPhone} (${senderName})` : senderPhone;
                 const groupName = grupId; // You could get actual group name from group metadata if needed
                 contextMessage = `\n\n_📱 From:_ ${displayFrom}\n_👥 Group:_ ${groupName}`;
+                console.log('Sending to bot owner DM:', targetChat);
             } else {
                 // In private chat, send to the same chat
                 targetChat = msg.key.participant || msg.key.remoteJid;
+                console.log('Sending to private chat:', targetChat);
             }
 
             // Enhanced media message creation with proper handling for each type
@@ -140,53 +150,50 @@ addCommand({ pattern: "^show$", access: "all", desc: "_It allows you to view the
                 // Check if it's a voice note (PTT) or regular audio
                 const isVoiceNote = viewOnceMessage?.audioMessage?.ptt || msg.quotedMessage?.audioMessage?.ptt;
                 if (isVoiceNote) {
-                    mediaMessage = { 
-                        audio: { url: configs._2 }, 
+                    mediaMessage = {
+                        audio: { url: configs._2 },
                         mimetype: 'audio/ogg; codecs=opus',
                         ptt: true,
-                        caption: `_🎤 View Once Voice Note_${contextMessage}` 
+                        caption: `_🎤 View Once Voice Note_${contextMessage}`
                     };
                 } else {
-                    mediaMessage = { 
-                        audio: { url: configs._2 }, 
+                    mediaMessage = {
+                        audio: { url: configs._2 },
                         mimetype: 'audio/mpeg',
-                        caption: `_🔊 View Once Audio_${contextMessage}` 
+                        caption: `_🔊 View Once Audio_${contextMessage}`
                     };
                 }
             } else if (configs._1 === "video") {
-                mediaMessage = { 
-                    video: { url: configs._2 }, 
+                mediaMessage = {
+                    video: { url: configs._2 },
                     caption: `_🎥 View Once Video_${contextMessage}`,
                     mimetype: 'video/mp4'
                 };
             } else if (configs._1 === "image") {
-                mediaMessage = { 
-                    image: { url: configs._2 }, 
-                    caption: `_📸 View Once Image_${contextMessage}` 
+                mediaMessage = {
+                    image: { url: configs._2 },
+                    caption: `_📸 View Once Image_${contextMessage}`
                 };
             } else {
                 // Fallback for unknown media types
-                mediaMessage = { 
-                    document: { url: configs._2 }, 
+                mediaMessage = {
+                    document: { url: configs._2 },
                     caption: `_📄 View Once Media_${contextMessage}`,
                     mimetype: 'application/octet-stream'
                 };
             }
-            
-            // Create a message that appears to be from you
-            if (isGroup) {
-                // For groups, send to your own DM with bot as sender (which will appear as you sending to yourself)
-                // Since the bot represents you, this will appear as if you sent it to yourself
-                await sock.sendMessage(targetChat, mediaMessage);
-            } else {
-                // For private chats, send with quote
-                await sock.sendMessage(targetChat, mediaMessage, { quoted: rawMessage.messages[0] });
-            }
+
+            console.log('Sending media message to:', targetChat);
+            console.log('Media type:', configs._1);
+
+            // Send the media message
+            const sentMessage = await sock.sendMessage(targetChat, mediaMessage);
+            console.log('Media message sent successfully:', sentMessage?.key?.id);
 
         } catch (error) {
             console.error('Error processing view once message:', error);
             const errorMessage = `_❌ Error downloading view once media: ${error.message}_`;
-            
+
             if (isGroup) {
                 // In groups, send error to bot owner's DM (appears as if you sent it to yourself)
                 await sock.sendMessage(botOwnerId, { text: errorMessage });
@@ -199,14 +206,17 @@ addCommand({ pattern: "^show$", access: "all", desc: "_It allows you to view the
                 }
             }
         } finally {
-            // Clean up the downloaded file
-            if (fs.existsSync(configs._2)) {
-                try {
-                    fs.unlinkSync(configs._2);
-                } catch (unlinkError) {
-                    console.error('Error deleting temporary file:', unlinkError);
+            // Clean up the downloaded file after a short delay to ensure sending is complete
+            setTimeout(() => {
+                if (fs.existsSync(configs._2)) {
+                    try {
+                        fs.unlinkSync(configs._2);
+                        console.log('Cleaned up temporary file:', configs._2);
+                    } catch (unlinkError) {
+                        console.error('Error deleting temporary file:', unlinkError);
+                    }
                 }
-            }
+            }, 5000); // Wait 5 seconds before cleanup
         }
         
         return;
