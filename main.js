@@ -112,7 +112,7 @@ async function Primon() {
 
   // Load session from database if available, otherwise start fresh
   let authState;
-  if (db && process.env.DATABASE_URL) {
+  if (db && process.env.DATABASE_URL && process.env.RESET_SESSION !== 'true') {
     try {
       const savedSession = await db.loadSession('whatsapp_auth');
       const savedKeys = await db.loadAuthKeys();
