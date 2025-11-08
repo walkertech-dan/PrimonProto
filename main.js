@@ -93,7 +93,71 @@ const logger = pino({
 
 async function Primon() {
   const { version } = await fetchLatestBaileysVersion();
-  const { state, saveCreds  } = await useMultiFileAuthState(__dirname + "/session/");
+
+  // Load session from database if available, otherwise use file system
+  let authState;
+  if (db && process.env.DATABASE_URL) {
+    try {
+      const savedSession = await db.loadSession('whatsapp_auth');
+      const savedKeys = await db.loadAuthKeys();
+
+      if (savedSession) {
+        console.log('Loading session from database...');
+        const creds = JSON.parse(savedSession);
+        authState = {
+          state: {
+            creds: creds,
+            keys: {
+              get: (type, ids) => {
+                // Load keys from database or return empty
+                const typeKeys = savedKeys[type] || {};
+                if (ids) {
+                  return ids.map(id => typeKeys[id]).filter(Boolean);
+                }
+                return Object.values(typeKeys);
+              },
+              set: async (data) => {
+                // Save keys to database
+                if (db && process.env.DATABASE_URL) {
+                  try {
+                    const currentKeys = await db.loadAuthKeys();
+                    const updatedKeys = { ...currentKeys, ...data };
+                    await db.saveAuthKeys(updatedKeys);
+                    console.log('Auth keys saved to database');
+                  } catch (error) {
+                    console.error('Failed to save auth keys to database:', error);
+                  }
+                }
+              }
+            }
+          },
+          saveCreds: async (creds) => {
+            // Save credentials to database
+            if (db && process.env.DATABASE_URL) {
+              try {
+                const sessionData = JSON.stringify(creds);
+                await db.saveSession('whatsapp_auth', sessionData);
+                console.log('Session credentials saved to database');
+              } catch (error) {
+                console.error('Failed to save session to database:', error);
+              }
+            }
+          }
+        };
+      } else {
+        console.log('No saved session in database, using file system auth');
+        authState = await useMultiFileAuthState(__dirname + "/session/");
+      }
+    } catch (error) {
+      console.error('Error loading session from database:', error);
+      console.log('Falling back to file system auth');
+      authState = await useMultiFileAuthState(__dirname + "/session/");
+    }
+  } else {
+    authState = await useMultiFileAuthState(__dirname + "/session/");
+  }
+
+  const { state, saveCreds } = authState;
 
   sock = makeWASocket({
     logger,

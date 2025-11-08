@@ -50,6 +50,38 @@ async function loadSession(sessionId) {
   }
 }
 
+// Function to save auth keys
+async function saveAuthKeys(keys) {
+  try {
+    const query = `
+      INSERT INTO sessions (session_id, session_data, updated_at)
+      VALUES ($1, $2, NOW())
+      ON CONFLICT (session_id)
+      DO UPDATE SET session_data = $2, updated_at = NOW()
+    `;
+    await pool.query(query, ['whatsapp_keys', JSON.stringify(keys)]);
+    console.log('Auth keys saved to database');
+  } catch (error) {
+    console.error('Error saving auth keys:', error);
+  }
+}
+
+// Function to load auth keys
+async function loadAuthKeys() {
+  try {
+    const query = 'SELECT session_data FROM sessions WHERE session_id = $1';
+    const result = await pool.query(query, ['whatsapp_keys']);
+    if (result.rows.length > 0) {
+      console.log('Auth keys loaded from database');
+      return JSON.parse(result.rows[0].session_data);
+    }
+    return {};
+  } catch (error) {
+    console.error('Error loading auth keys:', error);
+    return {};
+  }
+}
+
 // Function to save bot configuration
 async function saveConfig(config) {
   try {
@@ -113,6 +145,8 @@ module.exports = {
   pool,
   saveSession,
   loadSession,
+  saveAuthKeys,
+  loadAuthKeys,
   saveConfig,
   loadConfig,
   initDatabase
