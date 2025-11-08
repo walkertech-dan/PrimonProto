@@ -1,3 +1,10 @@
+console.log('🔄 Initializing PrimonProto...');
+
+// Check environment
+console.log('🌍 Environment check:');
+console.log('- PORT:', process.env.PORT ? 'Set' : 'Not set');
+console.log('- DATABASE_URL:', process.env.DATABASE_URL ? 'Set' : 'Not set');
+
 const Module = require('module');
 const originalRequire = Module.prototype.require;
 const execSync = require('child_process').execSync;
@@ -6,19 +13,25 @@ const fs = require('fs');
 // Import database module if DATABASE_URL is available
 let db;
 if (process.env.DATABASE_URL) {
+    console.log('💾 Initializing database connection...');
     db = require('./database');
     db.initDatabase().then(() => {
-        console.log('Database initialized successfully');
+        console.log('✅ Database initialized successfully');
     }).catch(err => {
-        console.error('Database initialization failed:', err);
+        console.error('❌ Database initialization failed:', err);
     });
+} else {
+    console.log('⚠️ No DATABASE_URL found, skipping database initialization');
 }
 
 // Import the Heroku web server if we're on Heroku
 let webServer;
 if (process.env.PORT) {
+    console.log('🌐 Initializing Heroku web server...');
     webServer = require('./heroku-web');
-    console.log('Heroku environment detected, web server started');
+    console.log('✅ Heroku environment detected, web server started');
+} else {
+    console.log('⚠️ No PORT found, running in local mode');
 }
 
 const installedPackages = new Set();
