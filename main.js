@@ -119,12 +119,23 @@ async function Primon() {
             console.log(`Heroku: Connection closed. Reason: ${reason}`);
         }
 
-        // Reconnect logic
-        if (reason !== 401) { // 401 means QR code was not scanned
-            console.log('Reconnecting...');
+        // Reconnect logic based on error code
+        if (reason === 401) {
+            console.log('❌ Connection closed permanently. Please rescan the QR code.');
+        } else if (reason === 405) {
+            console.log('⚠️ Error 405: Method Not Allowed');
+            console.log('This usually means:');
+            console.log('1. WhatsApp session is being used on another device');
+            console.log('2. You need to logout from WhatsApp Web/Desktop on other devices');
+            console.log('3. Session might be corrupted - consider deleting session folder and rescanning QR');
+            console.log('Attempting to reconnect in 5 seconds...');
+            setTimeout(() => Primon(), 5000);
+        } else if (reason === 515) {
+            console.log('⚠️ Stream Error - Reconnecting...');
             Primon();
         } else {
-            console.log('Connection closed permanently. Please rescan the QR code.');
+            console.log('Reconnecting...');
+            Primon();
         }
     } else if (connection === 'open') {
         console.log('The connection is opened.');
