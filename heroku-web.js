@@ -1,7 +1,4 @@
 const http = require("http");
-const fs = require("fs");
-const path = require("path");
-
 // Global variable to store QR code URL
 let currentQrCodeUrl = null;
 
